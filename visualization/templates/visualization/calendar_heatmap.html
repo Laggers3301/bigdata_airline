@@ -1,0 +1,75 @@
+{% extends 'visualization/base.html' %}
+
+{% block title %}航班日历热力图 - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4 text-center">航班日历热力图</h1>
+    <p class="text-center text-muted">下方的热力图展示了一年中每天的航班总记录数，颜色越深代表当天的航班记录越多。</p>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {% for year in years %}
+            <div id="heatmap-{{ year }}" class="chart-container" style="height: 250px;"></div>
+            {% empty %}
+            <p class="text-center">没有可用于生成热力图的数据。</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 引入 ECharts -->
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.3.3/dist/echarts.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const chartData = JSON.parse('{{ chart_data_json|escapejs }}');
+    const years = {{ years|safe }};
+    const maxVal = {{ max_value|default:0 }};
+
+    if (chartData.length === 0) return;
+
+    years.forEach(year => {
+        const chartDom = document.getElementById(`heatmap-${year}`);
+        const myChart = echarts.init(chartDom);
+        
+        const option = {
+            tooltip: {
+                trigger: 'item',
+                formatter: function (p) {
+                    return `${p.data[0]}<br/>航班记录数: <strong>${p.data[1]}</strong>`;
+                }
+            },
+            visualMap: {
+                min: 0,
+                max: maxVal,
+                type: 'piecewise',
+                orient: 'horizontal',
+                left: 'center',
+                top: 0,
+                inRange: {
+                    color: ['#e0f3f8', '#ffffbf', '#fee090', '#fdae61', '#f46d43', '#d73027']
+                }
+            },
+            calendar: {
+                top: 60,
+                left: 30,
+                right: 30,
+                cellSize: ['auto', 15],
+                range: String(year),
+                itemStyle: {
+                    borderWidth: 0.5
+                },
+                yearLabel: { show: true }
+            },
+            series: {
+                type: 'heatmap',
+                coordinateSystem: 'calendar',
+                data: chartData
+            }
+        };
+        myChart.setOption(option);
+    });
+});
+</script>
+{% endblock %} 

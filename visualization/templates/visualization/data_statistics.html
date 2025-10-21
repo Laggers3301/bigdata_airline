@@ -1,0 +1,196 @@
+{% extends 'visualization/base.html' %}
+
+{% block title %}数据统计{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="my-4 text-center">航班数据总览</h1>
+
+    <!-- Stats Cards -->
+    <div class="row text-center mb-4 d-flex justify-content-center">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-plane-departure text-primary"></i>总航班记录数</h5>
+                    <p class="card-text fs-4">{{ total_flights|default:"0" }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-building text-success"></i>航空公司总数</h5>
+                    <p class="card-text fs-4">{{ airline_count|default:"0" }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-calendar-alt text-warning"></i>数据天数</h5>
+                    <p class="card-text fs-4">{{ date_count|default:"0" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 新增的表格 -->
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    各航空公司航班记录数排名
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>航空公司</th>
+                                    <th>记录数</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for code, value, url in flights_per_airline %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td><a href="{% url 'airline_detail' airline_code=code %}">{{ code }}</a></td>
+                                    <td>{{ value }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <h2 class="my-5 text-center">航班数据图表分析</h2>
+    
+    <div class="row">
+        <div class="col-lg-12 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header">各航空公司预订量</div>
+                <div class="card-body chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header">航空公司市场份额</div>
+                <div class="card-body chart-container">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header">每小时预订趋势</div>
+                <div class="card-body chart-container">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const chartData = JSON.parse('{{ chart_data_json|escapejs }}');
+
+    // Bar Chart
+    const barCtx = document.getElementById('barChart').getContext('2d');
+    new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: chartData.bar_chart_labels,
+            datasets: [{
+                label: '预订数量',
+                data: chartData.bar_chart_data,
+                backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false, 
+            scales: { y: { beginAtZero: true } },
+            onClick: function(evt) {
+                const activePoints = this.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, true);
+                if (activePoints.length) {
+                    const firstPoint = activePoints[0];
+                    const label = this.data.labels[firstPoint.index];
+                    // 构建URL并跳转
+                    window.location.href = `/visualization/airline/${label}/`;
+                }
+            },
+            onHover: (event, chartElement) => {
+                event.native.target.style.cursor = chartElement[0] ? 'pointer' : 'default';
+            }
+        }
+    });
+
+    // Pie Chart
+    const pieCtx = document.getElementById('pieChart').getContext('2d');
+    new Chart(pieCtx, {
+        type: 'pie',
+        data: {
+            labels: chartData.pie_chart_labels,
+            datasets: [{
+                label: '预订数量',
+                data: chartData.pie_chart_data,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.7)', 'rgba(54, 162, 235, 0.7)', 'rgba(255, 206, 86, 0.7)',
+                    'rgba(75, 192, 192, 0.7)', 'rgba(153, 102, 255, 0.7)', 'rgba(255, 159, 64, 0.7)',
+                    'rgba(199, 199, 199, 0.7)', 'rgba(83, 102, 255, 0.7)', 'rgba(100, 255, 64, 0.7)',
+                    'rgba(255, 99, 255, 0.7)', 'rgba(201, 203, 207, 0.7)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false,
+            onClick: function(evt) {
+                const activePoints = this.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, true);
+                if (activePoints.length) {
+                    const firstPoint = activePoints[0];
+                    const label = this.data.labels[firstPoint.index];
+                    if (label !== '其它') {
+                        window.location.href = `/visualization/airline/${label}/`;
+                    }
+                }
+            },
+            onHover: (event, chartElement) => {
+                event.native.target.style.cursor = chartElement[0] ? 'pointer' : 'default';
+            }
+        }
+    });
+
+    // Line Chart
+    const lineCtx = document.getElementById('lineChart').getContext('2d');
+    new Chart(lineCtx, {
+        type: 'line',
+        data: {
+            labels: chartData.line_chart_labels,
+            datasets: [{
+                label: '小时预订量',
+                data: chartData.line_chart_data,
+                fill: true,
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                tension: 0.1
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}航班数据可视化{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { 
+            padding-top: 5rem; 
+            background-color: #f8f9fa;
+        }
+        .main-container { padding: 2rem 1.5rem; }
+        .chart-container {
+            position: relative;
+            margin: auto;
+            height: 50vh;
+            width: 100%;
+            background-color: #fff;
+            border-radius: .25rem;
+            padding: 1rem;
+        }
+        .card-title i {
+            margin-right: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{% url 'data_statistics' %}"><i class="fas fa-plane-departure"></i> 航班数据可视化</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsExampleDefault" aria-controls="navbarsExampleDefault" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarsExampleDefault">
+            <ul class="navbar-nav me-auto mb-2 mb-md-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'data_statistics' %}"><i class="fas fa-chart-pie"></i> 数据统计</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'data_query' %}"><i class="fas fa-search"></i> 数据查询</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'data_sorting' %}active{% endif %}" href="{% url 'data_sorting' %}"><i class="fas fa-sort-amount-down"></i> 数据排序</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'data_analysis' %}active{% endif %}" href="{% url 'data_analysis' %}"><i class="fas fa-calculator"></i> 高级统计</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'calendar_heatmap' %}active{% endif %}" href="{% url 'calendar_heatmap' %}"><i class="fas fa-fire"></i> 日历热力图</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container main-container">
+    {% block content %}
+    {% endblock %}
+</main>
+
+<footer class="footer mt-auto py-3 bg-dark text-white text-center">
+    <div class="container">
+        <span>BD16组航班数据可视化与分析 &copy; 2025</span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 

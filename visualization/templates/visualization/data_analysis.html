@@ -1,0 +1,154 @@
+{% extends 'visualization/base.html' %}
+{% load custom_filters %}
+
+{% block title %}高级统计分析 - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4 text-center">航司数据高级分析</h1>
+
+    <!-- 小时范围筛选表单 -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-filter"></i> 筛选统计范围</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{% url 'data_analysis' %}" class="row g-3 align-items-center">
+                <div class="col-md-5">
+                    <label for="start_hour" class="form-label">开始小时 (0-23)</label>
+                    <input type="number" id="start_hour" name="start_hour" class="form-control" value="{{ start_hour }}" min="0" max="23">
+                </div>
+                <div class="col-md-5">
+                    <label for="end_hour" class="form-label">结束小时 (0-23)</label>
+                    <input type="number" id="end_hour" name="end_hour" class="form-control" value="{{ end_hour }}" min="0" max="23">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-search"></i> 分析</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 平均值表格 -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">不同航班的平均值</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped text-center">
+                    <thead>
+                        <tr>
+                            {% for code, value in avg_stats.items %}
+                            <th><a href="{% url 'airline_detail' airline_code=code %}">{{ code }}</a></th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            {% for code, value in avg_stats.items %}
+                            <td>{{ value|floatformat:4 }}</td>
+                            {% endfor %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最大值表格 -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">不同航班的最大值</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped text-center">
+                    <thead>
+                        <tr>
+                            {% for code, value in max_stats.items %}
+                            <th><a href="{% url 'airline_detail' airline_code=code %}">{{ code }}</a></th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            {% for code, value in max_stats.items %}
+                            <td>{{ value }}</td>
+                            {% endfor %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最小值表格 -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">不同航班的(非零)最小值</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped text-center">
+                    <thead>
+                        <tr>
+                            {% for code, value in min_stats.items %}
+                            <th><a href="{% url 'airline_detail' airline_code=code %}">{{ code }}</a></th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            {% for code, value in min_stats.items %}
+                            <td>{{ value|default:"N/A" }}</td>
+                            {% endfor %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 原始聚合数据表格 -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">聚合数据源 (visualization_dailyflightsummary)</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>日期</th>
+                            <th>小时</th>
+                            {% for field in airline_fields %}
+                            <th><a href="{% url 'airline_detail' airline_code=field|upper %}">{{ field|upper }}</a></th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in page_obj %}
+                        <tr>
+                            <td>{{ row.summary_date }}</td>
+                            <td>{{ row.time }}</td>
+                            {% for field in airline_fields %}
+                            <td>{{ row|get_attribute:field }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="{{ airline_fields|length|add:2 }}" class="text-center">在指定小时范围内没有找到数据。</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer">
+            {% include 'visualization/pagination.html' %}
+        </div>
+    </div>
+
+</div>
+{% endblock %} 
